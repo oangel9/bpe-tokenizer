@@ -1,3 +1,6 @@
+import random
+import math
+
 # Loads corpus from a text file
 def load_corpus(filepath):
     with open(filepath, "r", encoding="utf-8") as f:
@@ -14,7 +17,7 @@ def word_to_chars(word):
     return list(word)
 
 # Count the frequency of each pair of adjacent characters in a list of lists of characters
-def get_pair_count(list_of_chars):
+def get_pair_count(list_of_chars): 
     pair_count = {}
     for inner_list in list_of_chars:
         for i in range(len(inner_list) - 1):
@@ -55,7 +58,7 @@ def repeat_merge(word_chars, num_iterations):
         word_chars = [merge_pair(word, most_common_pair) for word in word_chars]
     return word_chars , merge_rule    
 
-# Takes word, breaks it into a list of chars and updates based on rules
+# Takes word, breaks it into a list of chars and applies merged rules 
 def encode(word, merge_rules):
     word_chars = word_to_chars(word)
     for rule in merge_rules:
@@ -63,37 +66,110 @@ def encode(word, merge_rules):
     return word_chars
         
 def decode(word):
-    return "".join(word) v
+    return "".join(word) 
+
+# { ("t" , "h") : {"e" : 1 }}
+
+# Builds an ngram model to determines which third letters letter are likely to appear after a pair
+def build_ngram_model(token_list , n =3):
+    pair_count = {}
+    #pair_count = {(token_list[i], token_list[i + 1]) : {token_list[n] : 1}}
+    
+    for i in range(len(token_list) - 2):
+            pair = (token_list[i], token_list[i + 1])
+            next_token = token_list[i + (n - 1)]
+            if pair in pair_count and next_token in pair_count[pair]:
+                pair_count[pair][next_token] += 1
+            elif pair in pair_count and next_token not in pair_count[pair]:
+                pair_count[pair][next_token] = 1
+            else:
+                #pair_count = {pair : { next_token  : 1 }}
+                pair_count[pair] = {next_token : 1}
+    return pair_count
+
+
+# Takes an ngram model to determines which third letter is most probable to appear next in a sequence of chars
+def convert_to_probability(ngram_model, V):
+    pair_count_probabilities = { }
+    for pair in ngram_model:
+        pair_count_probabilities[pair] = {}
+        total_count = sum(ngram_model[pair].values())
+        for next_token in ngram_model[pair]:  
+            pair_count_probabilities[pair][next_token] = (ngram_model[pair][next_token] + 1) / (total_count + V)
+    return pair_count_probabilities
+
+
+# Determines third letter to appear based on context and weight of each third letter appearing
+def sample_next_token(context, prob_model, vocabulary):
+    if context in prob_model:
+        tokens = list(prob_model[context].keys())
+        weights = list(prob_model[context].values())
+    else:
+        return random.choice(vocabulary)
+
+    return random.choices(tokens, weights = weights, k=1)[0]
+
+# Generates text
+def generate(seed, length, merge_rules, prob_model, vocabulary):
+    words = pre_tokenize(seed)
+    word_tokens = [encode(word, merge_rules) for word in words]  # encode each seed word
+    token_sequence = [token for word in word_tokens for token in word]  # flatten into one list
+
+    for _ in range(length):
+        context = ( token_sequence[-2] , token_sequence[-1] )
+        sample_text = sample_next_token(context, prob_model, vocabulary)
+        token_sequence.append(sample_text)
+    #decoded_text = decode(token_sequence)
+    return " ".join(token_sequence)
+
+
+def compute_perplexity(test_token_list, prob_model, V, n=3):
+    i = 0 
+    while i < len(test_token_list):
+        pass
+        #prob_model[] sum(math.log(prob_model[test_token_list][])
 
 if __name__ == "__main__":
     corpus = load_corpus("alice.txt")
     print(f"Loaded corpus: {len(corpus)} characters")
     words = pre_tokenize(corpus)
 
+    # Train/test split — 90% train, 10% test
+    split_index = int(len(words) * 0.9)
+    train_words = words[:split_index]
+    test_words = words[split_index:]
+    print(f"Train: {len(train_words)} words, Test: {len(test_words)} words")
+
     # Creates list of list of characters for each word in corpus
-    word_chars = [word_to_chars(word) for word in words]
+    word_chars = [word_to_chars(word) for word in train_words]
 
     final_words, merge_rules = repeat_merge(word_chars, 300)
-    #print(repeat_merge(word_chars, 300))
-    #print (merge_rules)
 
-    print(f"Encoded words: {encode("Rabbit" ,v merge_rules)}")
-    print(f"Encoded words: {encode("Chilling" , merge_rules)}")
-    print(final_words[:5])
-    print(merge_rules[:5])
-    print(f"Decoded word: {decode(["dia" , "bl" , "o"])}")
+    # NGRAM_MODEL on flattened list of final words
+    token_list = [token for word in final_words for token in word]
+    print(f"Total tokens: {len(token_list)}")
 
+    ngram_model = build_ngram_model(token_list, n=3)
+    print(f"Unique contexts: {len(ngram_model)}")
 
+    V = len(set(token_list))
+    prob_model = convert_to_probability(ngram_model, V)
 
-    # ASSERTIONS / TESTINGS
+    vocabulary = list(set(token_list))
 
-    # What you've been doing:
-    print(decode(encode("rabbit", merge_rules)) == "rabbit")  # have to read "True"/"False" yourself
+    # Encode test words for perplexity (coming next)
+    test_word_chars = [word_to_chars(word) for word in test_words]
+    test_final_words, _ = repeat_merge(test_word_chars, 300)
+    test_token_list = [token for word in test_final_words for token in word]
 
-    # Using assert instead:
-    assert decode(encode("rabbit", merge_rules)) == "rabbit" , "Rabbit round-trip failed!"
-    assert decode(encode("dreams", merge_rules)) == "dreams"  # silent if correct, CRASHES with an error if wrong
-    assert decode(encode("overthinking", merge_rules)) == "overthinking"  # silent if correct, CRASHES with an error if wrong
-    assert decode(encode("lucid", merge_rules)) == "lucid"  # silent if correct, CRASHES with an error if wrong
-    assert decode(encode("arguably", merge_rules)) == "arguably"  # silent if correct, CRASHES with an error if wrong
-    assert decode(encode("present", merge_rules)) == "present"  # silent if correct, CRASHES with an error if wrong
+    # Assertions
+    assert decode(encode("dreams", merge_rules)) == "dreams"
+    assert decode(encode("overthinking", merge_rules)) == "overthinking"
+    assert decode(encode("lucid", merge_rules)) == "lucid"
+    assert decode(encode("arguably", merge_rules)) == "arguably"
+    assert decode(encode("present", merge_rules)) == "present"
+    print("All assertions passed!")
+
+    # Generation
+    result = generate("Alice was", 40, merge_rules, prob_model, vocabulary)
+    print(result)
