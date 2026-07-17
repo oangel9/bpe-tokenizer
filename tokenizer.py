@@ -123,11 +123,25 @@ def generate(seed, length, merge_rules, prob_model, vocabulary):
     return " ".join(token_sequence)
 
 
+# Takes A flatten list and the prob model and determines perplexity.
 def compute_perplexity(test_token_list, prob_model, V, n=3):
-    i = 0 
-    while i < len(test_token_list):
-        pass
-        #prob_model[] sum(math.log(prob_model[test_token_list][])
+    total_log_prob = 0
+    N = len(test_token_list) - 2
+    for i in range(len(test_token_list) - 2):
+
+        context = (test_token_list[i], test_token_list[i + 1])
+        next_token = test_token_list[i + (n - 1)]
+
+        if context in prob_model and next_token in prob_model[context]:
+            probability_lookup = prob_model[context][next_token] 
+            total_log_prob += math.log(probability_lookup)
+        else:
+            total_log_prob += math.log(1/V)
+
+    perplexity = math.exp(-total_log_prob / N)
+    return perplexity
+
+        
 
 if __name__ == "__main__":
     corpus = load_corpus("alice.txt")
@@ -148,11 +162,18 @@ if __name__ == "__main__":
     # NGRAM_MODEL on flattened list of final words
     token_list = [token for word in final_words for token in word]
     print(f"Total tokens: {len(token_list)}")
+    V = len(set(token_list))
+
+    #ngram model when n = 2 
+
+    bigram_model = build_ngram_model(token_list, n=2)
+    print(f"Unique contexts: {len(bigram_model)}")
+    prob_model_bigram = convert_to_probability(bigram_model, V)
+
+    #ngram model when n = 3
 
     ngram_model = build_ngram_model(token_list, n=3)
     print(f"Unique contexts: {len(ngram_model)}")
-
-    V = len(set(token_list))
     prob_model = convert_to_probability(ngram_model, V)
 
     vocabulary = list(set(token_list))
@@ -161,6 +182,12 @@ if __name__ == "__main__":
     test_word_chars = [word_to_chars(word) for word in test_words]
     test_final_words, _ = repeat_merge(test_word_chars, 300)
     test_token_list = [token for word in test_final_words for token in word]
+
+
+    perplexity = compute_perplexity(test_token_list, prob_model, V)
+    bigram_perplexity = compute_perplexity(test_token_list, prob_model_bigram, V)
+    print(f"Trigram Perplexity: {perplexity:.2f}")
+    print(f"Bigram Perplexity: {bigram_perplexity:.2f}")
 
     # Assertions
     assert decode(encode("dreams", merge_rules)) == "dreams"
@@ -171,5 +198,7 @@ if __name__ == "__main__":
     print("All assertions passed!")
 
     # Generation
-    result = generate("Alice was", 40, merge_rules, prob_model, vocabulary)
-    print(result)
+    trigram_result = generate("Alice was", 40, merge_rules, prob_model, vocabulary)
+    bigram_result = generate("Alice was", 40, merge_rules,  prob_model_bigram, vocabulary)
+    print(trigram_result)
+    print(bigram_result)
