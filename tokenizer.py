@@ -30,18 +30,18 @@ def get_pair_count(list_of_chars):
 
 # Takes a list of characters (word) and a pair of characters (pair), and merges the pair in the word wherever it occurs
 def merge_pair(word, pair):
-    new_word = []          # the list we're building up
-    i = 0                  # our current position in `word`
+    new_word = []        
+    i = 0                  
     while i < len(word):
         # Check: are we NOT at the last position, AND does (word[i], word[i+1]) match `pair`?
         if i + 1 < len(word) and (word[i], word[i + 1]) == pair:
-            # It's a match — glue the two tokens together and add as ONE new token
+            
             new_word.append(word[i] + word[i + 1])
-            i += 2         # skip both tokens we just consumed
+            i += 2        
         else:
-            # No match — just copy this single token through unchanged
+           
             new_word.append(word[i])
-            i += 1         # move forward by one
+            i += 1         
     
     return new_word
 
@@ -53,7 +53,7 @@ def repeat_merge(word_chars, num_iterations):
         if not pair_counts:
             break  # No more pairs to merge
         most_common_pair = max(pair_counts, key=pair_counts.get)
-        #print(f"Most common pair: {most_common_pair} with count {pair_counts[most_common_pair]}")
+    
         merge_rule.append(most_common_pair)
         word_chars = [merge_pair(word, most_common_pair) for word in word_chars]
     return word_chars , merge_rule    
@@ -73,7 +73,6 @@ def decode(word):
 # Builds an ngram model to determines which third letters letter are likely to appear after a pair
 def build_ngram_model(token_list , n =3):
     pair_count = {}
-    #pair_count = {(token_list[i], token_list[i + 1]) : {token_list[n] : 1}}
     
     for i in range(len(token_list) - 2):
             pair = (token_list[i], token_list[i + 1])
@@ -83,7 +82,6 @@ def build_ngram_model(token_list , n =3):
             elif pair in pair_count and next_token not in pair_count[pair]:
                 pair_count[pair][next_token] = 1
             else:
-                #pair_count = {pair : { next_token  : 1 }}
                 pair_count[pair] = {next_token : 1}
     return pair_count
 
@@ -119,7 +117,6 @@ def generate(seed, length, merge_rules, prob_model, vocabulary):
         context = ( token_sequence[-2] , token_sequence[-1] )
         sample_text = sample_next_token(context, prob_model, vocabulary)
         token_sequence.append(sample_text)
-    #decoded_text = decode(token_sequence)
     return " ".join(token_sequence)
 
 
