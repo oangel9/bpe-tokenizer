@@ -13,10 +13,10 @@ building and understanding large language models.
 
 Tokenization is the process of taking a corpus and breaking it down into manageable units 
 that a model can work with. BPE (Byte Pair Encoding) starts by splitting text into individual 
-characters, then iteratively merges the most frequent adjacent pairs — building a vocabulary 
+characters, then iteratively merges the most frequent adjacent pairs, building a vocabulary 
 of meaningful subword chunks purely from frequency, with no linguistic knowledge required. 
 BPE tokenization is the same approach used by modern large language models including GPT and 
-Claude — understanding it from scratch gives direct insight into how production LLMs process 
+Claude. Uderstanding it from scratch gives direct insight into how production LLMs process 
 text.
 
 An n-gram is a statistical grouping of elements used in NLP to predict what comes next while 
@@ -25,7 +25,7 @@ previous N-1 tokens to estimate the likelihood of the Nth token. By combining BP
 modeling, we can use the right context from our corpus to generate text with the highest 
 statistical value, without the program understanding any syntax or semantics.
 
-Choosing a trigram (n=3) for this project became evident as the most efficient n-gram model — 
+Choosing a trigram (n=3) for this project became evident as the most efficient n-gram model, 
 it allowed for the most coherent text. Testing showed that unigram and bigram models did not 
 have enough context to effectively generate text, which is also confirmed by the perplexity 
 scores I computed. The trigram achieved the lowest perplexity, and also generated the most 
@@ -37,9 +37,9 @@ human-like text using the vocabulary rules learned from BPE.
 authentic to production tokenizers (full Unicode coverage with a fixed 256-token base 
 vocabulary) but add complexity irrelevant to learning the core BPE algorithm.
 
-- **300 merge rules:** Chosen as a practical balance for this corpus size — enough to absorb 
+- **300 merge rules:** Chosen as a practical balance for this corpus size: This was enough to absorb 
 high-frequency words like "Alice" and "the" into single tokens, while leaving rarer words as 
-interpretable subword fragments.
+interpretable subword fragments. This is why some of the generated words are split up.
 
 - **Trigram (n=3):** Testing showed unigram and bigram models did not have enough context to 
 effectively generate text, confirmed by perplexity scores. Trigram achieved the lowest 
